@@ -14,9 +14,9 @@ const schema = new mongoose.Schema({
     ref: "User",
     required: true,
   },
-  presentInList: {
-    type: Boolean,
-    default: false,
+  time: {
+    type: String,
+    required: true,
   },
 });
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { FiSend } from "react-icons/fi";
 import { io } from "socket.io-client";
+import { IoPeople } from "react-icons/io5";
+import { useNavigate } from "react-router-dom";
 
 const ChatDashboard = () => {
   const [contacts, setContacts] = useState([]);
@@ -9,8 +11,11 @@ const ChatDashboard = () => {
   const [activeIndex, setActiveIndex] = useState(null);
   const [searchBar, setSearchBar] = useState("");
   const [userMessage, setUserMessage] = useState("");
+  const [messageDate, setMessageDate] = useState("");
   const [chatMessage, setChatMessage] = useState([]);
+  const [onlineUsers, setOnlineUsers] = useState([]);
   const lastDiv = useRef(null);
+  const navigate = useNavigate();
 
   const socket = useRef(null);
 
@@ -61,6 +66,13 @@ const ChatDashboard = () => {
 
   const handleSendMessage = async () => {
     if (!userMessage.trim()) return;
+    if (!messageDate)
+      setMessageDate(
+        new Date().toLocaleDateString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+      );
 
     try {
       const URL = "http://localhost:5000/chat/message";
@@ -102,6 +114,13 @@ const ChatDashboard = () => {
   }, []);
 
   useEffect(() => {
+    if (!socket.current) return;
+    socket.current.on("onlineUsers", (users) => {
+      setOnlineUsers(users);
+    });
+  }, []);
+
+  useEffect(() => {
     lastDiv.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessage]);
 
@@ -112,15 +131,14 @@ const ChatDashboard = () => {
 
   return (
     <div className="h-screen flex bg-gray-100 font-sans">
-
-      {/* ✅ LEFT SIDEBAR (RESPONSIVE) */}
-      <div className="
-        bg-[#111B21] text-white flex flex-col
+      <div
+        className="bg-[#111B21] text-white flex flex-col
         w-[100%] sm:w-[30%] md:w-[25%]
-        h-full border-r border-gray-800
-      ">
-        <div className="p-4 border-b border-gray-800">
+        h-full border-r border-gray-800"
+      >
+        <div className="p-4 border-b border-gray-800 flex justify-between items-center">
           <h2 className="text-xl font-semibold text-green-400">Chats</h2>
+          <IoPeople className="text-2xl hover:cursor-pointer" />
         </div>
 
         <div className="flex justify-center">
@@ -136,7 +154,9 @@ const ChatDashboard = () => {
         <div className="flex-1 overflow-y-auto">
           {contacts
             .filter((items) => items.username !== currentUser.username)
-            .filter((items) => items.username.includes(searchBar))
+            .filter((items) =>
+              items.username.toLowerCase().includes(searchBar.toLowerCase())
+            )
             .map((user, index) => (
               <div
                 key={index}
@@ -144,11 +164,16 @@ const ChatDashboard = () => {
                  ${activeIndex === index ? "bg-[#202C33]" : ""}`}
                 onClick={() => handleSelectUser(user, index)}
               >
-                <div className="h-11 w-11 bg-blue-500 rounded-full flex justify-center items-center">
+                <div className="h-11 w-11 bg-blue-500 rounded-full flex justify-center items-center relative">
                   <p className="text-white font-bold">
                     {user.username.charAt(0).toUpperCase()}
                   </p>
+
+                  {onlineUsers.includes(user._id) && (
+                    <span className="absolute bottom-0 right-0 h-3 w-3 bg-green-500 rounded-full border-2 border-[#111B21]"></span>
+                  )}
                 </div>
+
                 <div>
                   <p className="font-medium">{user.username}</p>
                 </div>
@@ -160,7 +185,10 @@ const ChatDashboard = () => {
           {contacts
             .filter((items) => items.username === currentUser.username)
             .map((items, index) => (
-              <div key={index} className="p-2 flex justify-between items-center">
+              <div
+                key={index}
+                className="p-2 flex justify-between items-center"
+              >
                 <div className="flex items-center gap-3">
                   <div className="h-11 w-11 bg-blue-500 rounded-full flex justify-center items-center">
                     <p className="text-white font-bold">
@@ -181,39 +209,42 @@ const ChatDashboard = () => {
         </div>
       </div>
 
-      {/* ✅ RIGHT CHAT SECTION */}
-      <div className="
-        flex-1 bg-cover
-        bg-[url('https://i.pinimg.com/originals/e8/d9/4e/e8d94e1e8b6b530ad315e9385290141b.jpg')]
-        flex flex-col
-      ">
+      <div className="flex-1 bg-cover bg-[url('https://i.pinimg.com/originals/e8/d9/4e/e8d94e1e8b6b530ad315e9385290141b.jpg')] flex flex-col">
         {!selectUser ? (
           <div className="flex-1 flex justify-center items-center text-white text-xl">
             Select a chat
           </div>
         ) : (
           <>
-            <div className="p-4 bg-[#111B21] text-white border-b border-gray-700">
-              {selectUser.username}
+            <div className="h-15 bg-[#111B21] text-white border-b border-gray-700 flex justify-start items-center">
+              <span className="bg-blue-500 textwhite font-semibold rounded-full p-2 w-10 text-center ml-2">
+                {selectUser.username.charAt(0).toUpperCase()}
+              </span>
+              <span className="px-2">{selectUser.username}</span>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-4 text-white">
+            <div className="flex-1 overflow-y-auto p-4 md:px-10 text-white">
               {chatMessage.map((msg, idx) => (
                 <div
                   key={idx}
                   className={`mb-2 ${
-                    msg.senderId === currentUser.userId ? "text-right" : "text-left"
+                    msg.senderId === currentUser.userId
+                      ? "text-right"
+                      : "text-left"
                   }`}
                 >
-                  <span
-                    className={`px-4 py-2 rounded-lg inline-block ${
+                  <div
+                    className={`px-4 py-2 mt-1 rounded-lg inline-block max-w-[30vw] break-words ${
                       msg.senderId === currentUser.userId
                         ? "bg-blue-500"
                         : "bg-gray-700"
                     }`}
                   >
-                    {msg.message}
-                  </span>
+                    <p>{msg.message}</p>
+                    <p className="text-white text-end text-[0.700rem]">
+                      {msg.time}
+                    </p>
+                  </div>
                 </div>
               ))}
               <div ref={lastDiv} />

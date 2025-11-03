@@ -25,11 +25,13 @@ const io = new Server(server, {
 let users = {};
 
 io.on("connection", (socket) => {
-  console.log("✅ Connected:", socket.id);
+  console.log("Connected:", socket.id);
 
   socket.on("addUser", (userId) => {
     users[userId] = socket.id;
     console.log("Active Users:", users);
+
+    io.emit("onlineUsers", Object.keys(users));
   });
 
   socket.on("sendMsg", (data) => {
@@ -46,15 +48,17 @@ io.on("connection", (socket) => {
   });
 
   socket.on("disconnect", () => {
-    console.log("❌ Disconnected:", socket.id);
+    console.log("Disconnected:", socket.id);
 
     Object.keys(users).forEach((userId) => {
       if (users[userId] === socket.id) delete users[userId];
     });
+
+    io.emit("onlineUsers", Object.keys(users));
   });
 });
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () =>
-  console.log(`✅ Server running http://localhost:${PORT}`)
+  console.log(`Server running on http://localhost:${PORT}`)
 );

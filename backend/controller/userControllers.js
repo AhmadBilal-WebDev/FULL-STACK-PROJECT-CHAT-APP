@@ -95,7 +95,10 @@ const sendMessage = async (req, res) => {
       message,
       senderId,
       receiverId,
-      presentInList: true,
+      time: new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
     });
     const responce = await userMessage.save();
     res.status(200).json({
