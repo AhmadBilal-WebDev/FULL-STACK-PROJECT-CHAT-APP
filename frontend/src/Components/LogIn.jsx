@@ -3,8 +3,10 @@ import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Loader from "../Utils/Loader";
 import { handleSuccess } from "../Utils/Toaster";
+import { io } from "socket.io-client";
 
 const LogIn = () => {
+  const socket = io("http://localhost:5000");
   const [logInData, setLogInData] = useState({
     username: "",
     password: "",
@@ -16,6 +18,10 @@ const LogIn = () => {
   const handleLogInData = (e) => {
     const { name, value } = e.target;
     setLogInData((prev) => ({ ...prev, [name]: value }));
+
+    if (errMess[name]) {
+      return setErrMess((prev) => ({ ...prev, [name]: "" }));
+    }
   };
 
   useEffect(() => {
@@ -44,6 +50,9 @@ const LogIn = () => {
           setTimeout("false");
           handleSuccess(message);
           navigate("/chat");
+          localStorage.setItem("socketId", socket.id);
+          socket.emit("userId", socket.id);
+          console.log(socket.id);
         }, 2000);
       }
     } catch (error) {

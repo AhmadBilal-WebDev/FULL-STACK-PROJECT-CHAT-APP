@@ -1,4 +1,3 @@
-// server.js
 const express = require("express");
 const bodyParser = require("body-parser");
 const cors = require("cors");
@@ -14,49 +13,48 @@ app.use(cors());
 app.use("/auth", router);
 app.use("/chat", router);
 
-// ✅ Create HTTP server and attach Socket.io
 const server = http.createServer(app);
+
 const io = new Server(server, {
   cors: {
-    origin: "http://localhost:5173", // your frontend URL
+    origin: "http://localhost:5173",
     methods: ["GET", "POST"],
   },
 });
 
-// 🧩 Store connected users
 let users = {};
 
-// ✅ Socket.io connection
 io.on("connection", (socket) => {
-  console.log("✅ User connected:", socket.id);
+  console.log("✅ Connected:", socket.id);
 
-  // When a new user joins
   socket.on("addUser", (userId) => {
     users[userId] = socket.id;
-    console.log("Active users:", users);
+    console.log("Active Users:", users);
   });
 
-  // When a message is sent
-  socket.on("sendMessage", ({ senderId, receiverId, message }) => {
-    const receiverSocket = users[receiverId];
-    if (receiverSocket) {
-      io.to(receiverSocket).emit("receiveMessage", {
+  socket.on("sendMsg", (data) => {
+    const { senderId, receiverId, message } = data;
+
+    const receiverSocketId = users[receiverId];
+
+    if (receiverSocketId) {
+      io.to(receiverSocketId).emit("shareMsg", {
         senderId,
         message,
       });
     }
   });
 
-  // When a user leaves
   socket.on("disconnect", () => {
-    console.log("❌ User disconnected:", socket.id);
-    Object.keys(users).forEach((key) => {
-      if (users[key] === socket.id) delete users[key];
+    console.log("❌ Disconnected:", socket.id);
+
+    Object.keys(users).forEach((userId) => {
+      if (users[userId] === socket.id) delete users[userId];
     });
   });
 });
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`🚀 Server running on http://localhost:${PORT}`);
-});
+server.listen(PORT, () =>
+  console.log(`✅ Server running http://localhost:${PORT}`)
+);

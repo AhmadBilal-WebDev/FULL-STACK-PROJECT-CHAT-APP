@@ -19,7 +19,6 @@ const SignUp = () => {
     setSignUpData((prev) => ({ ...prev, [name]: value }));
 
     if (errMess[name]) {
-      console.log(errMess[name]);
       return setErrMess((prev) => ({ ...prev, [name]: "" }));
     }
   };
